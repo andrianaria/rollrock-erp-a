@@ -238,15 +238,14 @@ stored separately with salted password hashes and private access history.
 
 To make a consistent backup:
 
-1. Stop the server with Ctrl+C and wait for it to exit. Do not copy a live
-   workspace or run two processes against the same data directory.
-2. Copy the **entire** directory specified by `-data`, default `.local/data`, to
-   a private backup location outside the source checkout. Preserve permissions;
-   keep the backup restricted to its owner. Do not select just the snapshot,
-   journal or account file.
-3. Restore a complete backup only while the server is stopped, into a separate
-   private data directory if possible. Start with `./run.sh -data` pointing to
-   that directory and check the resulting records before resuming work.
+1. Press Ctrl+C and wait for the server to exit. Keep the workspace stopped
+   until the backup finishes so the files represent the same point in time.
+2. Copy the entire `-data` directory (default `.local/data`) to a backup folder
+   outside the source checkout. Preserve file permissions and limit access to
+   the backup owner.
+3. With the server stopped, restore the complete backup into a separate data
+   directory. Start one server with `./run.sh -data` pointing to that directory
+   and check the records before resuming work.
 
 The data directory includes business history, request IDs, account hashes and
 access history. Never put it, its backups, exports or logs into the source
