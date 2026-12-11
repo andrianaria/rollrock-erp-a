@@ -55,6 +55,10 @@ func validLines(lines []quantityLine) error {
 
 func (s *coreState) apply(a Actor, c Command, at string) (outcome, error) {
 	switch c.Action {
+	case "supply.create", "supply.approve", "supply.dispatch", "supply.receive", "supply.cancel":
+		return s.applySupply(a, c, at)
+	case "recipe.create", "recipe.update":
+		return s.applyRecipeCommand(a, c, at)
 	case "location.create":
 		var p struct{ Code, Name, Kind string }
 		if err := decodePayload(c.Payload, &p); err != nil {
@@ -140,6 +144,16 @@ func (s *coreState) apply(a Actor, c Command, at string) (outcome, error) {
 			return outcome{}, domainError("validation", "Price, cost and reorder point cannot be negative")
 		}
 		if unit != v.Unit {
+			if err := validateRecipeUnitChange(s, v.ID, v.Unit, unit); err != nil {
+				return outcome{}, err
+			}
+			for _, order := range s.SupplyOrders {
+				for _, line := range order.Lines {
+					if line.ProductID == v.ID {
+						return outcome{}, domainError("conflict", "This unit is used on an outlet supply order. Create a new SKU for a different unit.")
+					}
+				}
+			}
 			for _, m := range s.Movements {
 				if m.ProductID == v.ID {
 					return outcome{}, domainError("conflict", "A product's base unit cannot change after stock movements")
@@ -206,6 +220,9 @@ func (s *coreState) apply(a Actor, c Command, at string) (outcome, error) {
 		s.Transfers[id] = &Transfer{id, strings.ToUpper(id), p.FromID, p.ToID, "draft", lines, 1, at, at}
 		return completed(id, "Transfer drafted", p.FromID, p.ToID)
 	case "transfer.dispatch", "transfer.receive", "transfer.cancel":
+		if err := guardSupplyTransferCommand(s, c); err != nil {
+			return outcome{}, err
+		}
 		return s.changeTransfer(a, c, at)
 	case "sale.post":
 		return s.postSale(a, c, at)
@@ -412,6 +429,9 @@ func (s *coreState) changePurchase(a Actor, c Command, at string) (outcome, erro
 				v.Status = "partial"
 			}
 		}
+		if err := s.recordRecipeReceipt(v, receipt.Lines, at); err != nil {
+			return outcome{}, err
+		}
 		message = "Purchase stock received"
 	case "purchase.cancel":
 		reason, err := cleanText(cancel.Reason, 200)
@@ -574,7 +594,11 @@ func (s *coreState) postSale(a Actor, c Command, at string) (outcome, error) {
 		if err != nil {
 			return outcome{}, err
 		}
-		lines = append(lines, SaleLine{ProductID: product.ID, Quantity: l.Quantity, UnitPrice: product.Price, UnitDiscount: l.UnitDiscount, UnitCost: product.Cost})
+		unitCost, err := s.recipeSaleUnitCost(product.ID)
+		if err != nil {
+			return outcome{}, err
+		}
+		lines = append(lines, SaleLine{ProductID: product.ID, Quantity: l.Quantity, UnitPrice: product.Price, UnitDiscount: l.UnitDiscount, UnitCost: unitCost})
 		postings = append(postings, Posting{p.LocationID, product.ID, -l.Quantity})
 	}
 	id := s.id("sale")

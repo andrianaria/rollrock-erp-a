@@ -131,6 +131,21 @@ source. Quantities already received remain at the destination. Dispatch,
 receipt and cancellation each preserve the combined source, destination and
 transit quantities; they do not manufacture stock or duplicate receipts.
 
+## Order supplies from an outlet
+
+1. In **Sales & returns**, select **Order supplies**. The cashier orders for their assigned store. Select the source warehouse, products and quantities, then submit the request. No stock moves on submission.
+2. In **Outlet supply orders**, the warehouse approves the request, then dispatches the linked transfer. Dispatch checks on-hand stock at the source and moves the shipment into transit.
+3. The outlet opens the same order and records the quantities that arrived. A partial receipt credits only those quantities. Further receipts can clear the remainder. Check the status and received quantities before retrying an interrupted operation.
+4. A cancellation after dispatch returns any outstanding transit balance to the warehouse. Quantities that already arrived stay at the outlet. The linked transfer is visible in **Transfers**. Manage its fulfillment through the supply order.
+
+## Recipes and portion cost (HPP)
+
+An administrator or manager opens **Recipes & HPP** and enters the ingredients needed for one batch plus its yield in portions. Use quantities in each ingredient's catalog base unit, such as grams. Once a product is referenced by a supply order or recipe, use a new SKU to introduce a different base unit. A component may also be a number of portions from a subrecipe. Link a recipe to a menu product to record its HPP when a sale is posted.
+
+Ingredients use the latest received purchase unit price across the workspace. The catalog unit cost supplies the starting price for ingredients that have never been received. A purchase draft or submission has no pricing effect. The receipt updates estimated recipe costs, including recipes that contain a repriced subrecipe. Calculation preserves fractions within nested recipes and rounds the final monetary values to the nearest minor unit, with halves rounded up.
+
+For a batch costing 48,000 and yielding 12 portions, HPP is 4,000 per portion. At a new batch cost of 54,000 it becomes 4,500. Open a posted sale in **Sales & returns** with access to costs to see its original HPP and margin per unit after discounts. Recipe costing tracks ingredient costs. POS stock continues to track quantities of the sold menu item.
+
 ## Sales, discounts and item returns
 
 In **Sales & returns**, select the selling store and add active products to the
@@ -181,8 +196,7 @@ same business event.
 Administrators manage accounts and every business workflow. Managers operate
 all business workflows without account management. Warehouse operators manage
 catalog, purchasing, stock and transfers but cannot post sales or returns.
-Cashiers post sales and returns at their one assigned active store; purchase
-records and purchase costs are withheld. Viewers read permitted records and
+Cashiers post sales and returns, submit supply orders, and confirm receipts at their assigned store. Supplier purchasing and ingredient costs are restricted to other roles. Viewers read permitted records and
 download scoped reports without mutating business data. A viewer can have all
 locations or one assigned active location.
 

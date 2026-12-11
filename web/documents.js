@@ -58,8 +58,11 @@ export function documentDetail(ctx, kind, id) {
   const record = ctx.state[kind === 'purchase' ? 'purchases' : 'transfers'].find(item => item.id === id);
   if (!record) return;
   const purchase = kind === 'purchase';
+  const linkedOrder = !purchase && ctx.state.supplyOrders.find(order => order.transferId === id);
   const actions = [];
-  if (ctx.can('operate')) {
+  if (linkedOrder) {
+    actions.push(button('Open outlet supply orders', () => { ctx.closeDialog(); ctx.go('supply'); }, 'secondary'));
+  } else if (ctx.can('operate')) {
     if (record.status === 'draft') actions.push(button(purchase ? 'Submit order' : 'Dispatch stock', () => transition(ctx, kind, id, purchase ? 'submit' : 'dispatch')));
     if (['submitted', 'dispatched', 'partial'].includes(record.status)) actions.push(button('Receive delivery', () => receiveForm(ctx, kind, id)));
     const cancellable = purchase ? ['draft', 'submitted'].includes(record.status) && record.lines.every(line => line.received === 0) : ['draft', 'dispatched', 'partial'].includes(record.status);

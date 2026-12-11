@@ -23,25 +23,29 @@ type requestRecord struct {
 }
 
 type coreState struct {
-	Revision    uint64                   `json:"revision"`
-	NextID      uint64                   `json:"nextId"`
-	Sequence    uint64                   `json:"sequence"`
-	Locations   map[string]*Location     `json:"locations"`
-	Products    map[string]*Product      `json:"products"`
-	Suppliers   map[string]*Supplier     `json:"suppliers"`
-	Purchases   map[string]*Purchase     `json:"purchases"`
-	Transfers   map[string]*Transfer     `json:"transfers"`
-	Sales       map[string]*Sale         `json:"sales"`
-	Balances    map[string]int64         `json:"balances"`
-	Movements   []Movement               `json:"movements"`
-	Audit       []Audit                  `json:"audit"`
-	AuditScopes map[string][]string      `json:"auditScopes"`
-	Requests    map[string]requestRecord `json:"requests"`
+	SupplyOrders    map[string]*SupplyOrder   `json:"supplyOrders,omitempty"`
+	Recipes         map[string]*Recipe        `json:"recipes,omitempty"`
+	IngredientCosts map[string]IngredientCost `json:"ingredientCosts,omitempty"`
+	Revision        uint64                    `json:"revision"`
+	NextID          uint64                    `json:"nextId"`
+	Sequence        uint64                    `json:"sequence"`
+	Locations       map[string]*Location      `json:"locations"`
+	Products        map[string]*Product       `json:"products"`
+	Suppliers       map[string]*Supplier      `json:"suppliers"`
+	Purchases       map[string]*Purchase      `json:"purchases"`
+	Transfers       map[string]*Transfer      `json:"transfers"`
+	Sales           map[string]*Sale          `json:"sales"`
+	Balances        map[string]int64          `json:"balances"`
+	Movements       []Movement                `json:"movements"`
+	Audit           []Audit                   `json:"audit"`
+	AuditScopes     map[string][]string       `json:"auditScopes"`
+	Requests        map[string]requestRecord  `json:"requests"`
 }
 
 func emptyCoreState() *coreState {
 	return &coreState{
-		Locations: map[string]*Location{}, Products: map[string]*Product{},
+		SupplyOrders: map[string]*SupplyOrder{},
+		Locations:    map[string]*Location{}, Products: map[string]*Product{},
 		Suppliers: map[string]*Supplier{}, Purchases: map[string]*Purchase{},
 		Transfers: map[string]*Transfer{}, Sales: map[string]*Sale{},
 		Balances: map[string]int64{}, Movements: []Movement{}, Audit: []Audit{},
@@ -156,11 +160,19 @@ func authorize(s *coreState, a Actor, action string) error {
 	if action == "view" {
 		return nil
 	}
+	if strings.HasPrefix(action, "recipe.") && a.Role != "admin" && a.Role != "manager" {
+		return domainError("forbidden", "Recipe editing requires a manager or administrator")
+	}
 	if a.Role == "viewer" || (action == "demo.seed" && a.Role != "admin") {
 		return domainError("forbidden", "This role cannot perform that action")
 	}
-	if a.Role == "cashier" && action != "sale.post" && action != "sale.return" {
-		return domainError("forbidden", "Cashiers can only post and return sales at their store")
+	if a.Role == "cashier" {
+		switch action {
+		case "sale.post", "sale.return", "supply.create", "supply.receive", "supply.cancel":
+			return nil
+		default:
+			return domainError("forbidden", "This action is outside cashier permissions")
+		}
 	}
 	if a.Role == "warehouse" && (strings.HasPrefix(action, "sale.") || action == "demo.seed") {
 		return domainError("forbidden", "Warehouse roles cannot post or refund sales")
@@ -189,7 +201,11 @@ func (e *Engine) Execute(a Actor, c Command) (Result, error) {
 			return Result{}, domainError("conflict", "requestId was already used with different content or actor")
 		}
 		// A retry does not restore privileges from an account's previous scope.
-		if a.Role == "cashier" {
+		if a.Role == "cashier" && strings.HasPrefix(c.Action, "supply.") {
+			if err := checkSupplyReplay(e.state, a, old.Result.EntityID); err != nil {
+				return Result{}, err
+			}
+		} else if a.Role == "cashier" {
 			sale := e.state.Sales[old.Result.EntityID]
 			if sale == nil || sale.LocationID != a.LocationID {
 				return Result{}, domainError("forbidden", "The original sale is outside this account's current scope")

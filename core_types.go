@@ -159,15 +159,20 @@ type Summary struct {
 }
 
 type View struct {
-	Revision  uint64     `json:"revision"`
-	Locations []Location `json:"locations"`
-	Products  []Product  `json:"products"`
-	Suppliers []Supplier `json:"suppliers"`
-	Purchases []Purchase `json:"purchases"`
-	Transfers []Transfer `json:"transfers"`
-	Sales     []Sale     `json:"sales"`
-	Balances  []Balance  `json:"balances"`
-	Movements []Movement `json:"movements"`
-	Audit     []Audit    `json:"audit"`
-	Summary   Summary    `json:"summary"`
+	SupplyOrders    []SupplyOrder    `json:"supplyOrders"`
+	SupplySources   []SupplySource   `json:"supplySources"`
+	Recipes         []Recipe         `json:"recipes"`
+	RecipeCosts     []RecipeCost     `json:"recipeCosts"`
+	IngredientCosts []IngredientCost `json:"ingredientCosts"`
+	Revision        uint64           `json:"revision"`
+	Locations       []Location       `json:"locations"`
+	Products        []Product        `json:"products"`
+	Suppliers       []Supplier       `json:"suppliers"`
+	Purchases       []Purchase       `json:"purchases"`
+	Transfers       []Transfer       `json:"transfers"`
+	Sales           []Sale           `json:"sales"`
+	Balances        []Balance        `json:"balances"`
+	Movements       []Movement       `json:"movements"`
+	Audit           []Audit          `json:"audit"`
+	Summary         Summary          `json:"summary"`
 }

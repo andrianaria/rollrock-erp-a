@@ -6,7 +6,7 @@ This is a new initial offline implementation with a deliberately defined scope;
 it does not provide complete feature parity with earlier service editions.
 
 Canonical repository: [andrianaria/rollrock-erp-a](https://github.com/andrianaria/rollrock-erp-a).
-See [source and handover information](PROVENANCE.md), the [MIT license](LICENSE)
+See [source and handover information](PROVENANCE.md), the [MIT license](LICENSE),
 the detailed [operations guide](docs/OPERATIONS.md), and the measured
 [local validation record](VALIDATION.md).
 
@@ -51,6 +51,8 @@ allow it to exit before copying or moving its data.
 - On-hand stock, explained adjustments, physical counts and a movement ledger.
 - Purchase drafts, submission, partial receipts and cancellation before receipt.
 - Transfer drafts, dispatch, partial receipt and return of cancelled transit stock.
+- Outlet supply orders from the POS, warehouse approval and dispatch, and partial or final receipt at the requesting outlet.
+- Recipes and subrecipes, ingredient purchase prices, and food cost per batch and portion (HPP). A linked menu item keeps its HPP on each posted sale.
 - A sales cart, per-unit discounts, recorded payment methods and partial returns.
 - Scoped CSV reports, business activity history and local account administration.
 
@@ -67,8 +69,8 @@ explains the full workflow and permission boundaries.
 | --- | --- | --- | --- |
 | Administrator | All supported operations | Yes | All locations |
 | Manager | All supported operations | No | All locations |
-| Warehouse | Catalog, purchasing, stock and transfers; sales are read-only | No | All locations |
-| Cashier | Post sales and returns; read permitted stock and products, without purchase costs | No | One required active store |
+| Warehouse | Catalog, purchasing, stock transfers and warehouse fulfillment | No | All locations |
+| Cashier | Post sales and returns, order supplies and confirm deliveries | No | One required active store |
 | Viewer | Read records and download permitted reports | No | All locations or one assigned active location |
 
 Permissions and location scope are enforced on the server, including exports.

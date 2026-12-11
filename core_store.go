@@ -153,6 +153,7 @@ func (s *engineStore) readSnapshot() (*coreState, error) {
 	if err := decodeStored(envelope.State, state); err != nil {
 		return nil, errors.New("engine snapshot state is corrupt")
 	}
+	initializeSupplyState(state)
 	return state, nil
 }
 

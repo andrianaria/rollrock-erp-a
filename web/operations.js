@@ -3,6 +3,8 @@ import { catalogPage, locationChoices } from './catalog.js';
 import { stockPage } from './stock.js';
 import { purchasesPage, transfersPage, documentDetail } from './documents.js';
 import { salesPage } from './sales.js';
+import { renderSupply } from './supply.js';
+import { renderRecipes } from './recipes.js';
 
 function overviewPage(ctx) {
   const summary = ctx.state.summary;
@@ -53,7 +55,7 @@ function accountForm(ctx, user) {
   const location = field('Location scope', { type: 'select', value: user?.locationId || '', choices: [{ value: '', label: 'All permitted locations' }, ...ctx.state.locations.filter(item => item.active).map(item => ({ value: item.id, label: `${item.name} (${item.kind})` }))], hint: 'Cashiers require an active store. Viewers may be limited to one location.' });
   const password = field(user ? 'New password (optional)' : 'Initial password', { type: 'password', required: !user, minLength: 12, maxLength: 128, autocomplete: 'new-password', hint: user ? 'Leave blank to keep the password. A change revokes existing sessions.' : '12–128 characters. Share credentials outside this application.' });
   const enabled = checkbox('Account is enabled', user?.enabled ?? true);
-  const permissions = note('Viewers read records. Cashiers sell and return at one store. Warehouse operators manage stock and purchasing. Managers operate the business. Administrators also manage accounts.');
+  const permissions = note('Viewers read records. Cashiers sell, return items, order supplies and receive deliveries at their store. Warehouse operators manage stock and purchasing. Managers operate the business. Administrators also manage accounts.');
   function updateScope() {
     const selected = role.input.value;
     const scoped = ['viewer', 'cashier'].includes(selected);
@@ -103,6 +105,8 @@ function accountsPage(ctx) {
 export const pages = {
   overview: { label: 'Overview', icon: '◫', render: overviewPage },
   catalog: { label: 'Catalog', icon: '▦', render: catalogPage },
+  recipes: { label: 'Recipes & HPP', icon: '≋', render: renderRecipes, allowed: ctx => ctx.can('cost') && !(ctx.user.role === 'viewer' && ctx.user.locationId) },
+  supply: { label: 'Outlet supply orders', icon: '⇆', render: renderSupply },
   stock: { label: 'Stock & counts', icon: '▤', render: stockPage },
   purchases: { label: 'Purchases', icon: '↙', render: purchasesPage, allowed: ctx => ctx.user.role !== 'cashier' },
   transfers: { label: 'Transfers', icon: '⇄', render: transfersPage, allowed: ctx => ctx.user.role !== 'cashier' },

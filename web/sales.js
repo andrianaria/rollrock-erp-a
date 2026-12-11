@@ -20,9 +20,13 @@ function returnForm(ctx, id) {
 function saleDetail(ctx, id) {
   const sale = ctx.state.sales.find(item => item.id === id);
   if (!sale) return;
+  const costColumns = ctx.can('cost') ? [
+    { label: 'HPP / unit', numeric: true, render: row => amount(row.unitCost) },
+    { label: 'Margin / unit', numeric: true, render: row => amount(row.unitPrice - row.unitDiscount - row.unitCost) },
+  ] : [];
   ctx.showDialog({ title: sale.number, description: 'Posted sale and item return history', wide: true, body: [h('div', { className: 'detail-top' }, statusBadge(sale.status), h('span', { className: 'muted-text' }, `Version ${sale.version}`)),
     keyValues([['Store', ctx.label('locations', sale.locationId)], ['Posted', when(sale.createdAt)], ['Payment method', sale.paymentMethod], ['Original total', amount(sale.total)], ['Refunded', amount(sale.refunded)], ['Retained amount', amount(sale.total - sale.refunded)]]),
-    dataTable([{ label: 'Product', render: row => ctx.label('products', row.productId) }, { label: 'Sold', numeric: true, render: row => amount(row.quantity) }, { label: 'Returned', numeric: true, render: row => amount(row.returned) }, { label: 'Price', numeric: true, render: row => amount(row.unitPrice) }, { label: 'Discount / unit', numeric: true, render: row => amount(row.unitDiscount) }, { label: 'Net / unit', numeric: true, render: row => amount(row.unitPrice - row.unitDiscount) }], sale.lines),
+    dataTable([{ label: 'Product', render: row => ctx.label('products', row.productId) }, { label: 'Sold', numeric: true, render: row => amount(row.quantity) }, { label: 'Returned', numeric: true, render: row => amount(row.returned) }, { label: 'Price', numeric: true, render: row => amount(row.unitPrice) }, { label: 'Discount / unit', numeric: true, render: row => amount(row.unitDiscount) }, { label: 'Net / unit', numeric: true, render: row => amount(row.unitPrice - row.unitDiscount) }, ...costColumns], sale.lines),
     ctx.can('sell') && sale.lines.some(line => line.returned < line.quantity) ? h('div', { className: 'detail-actions' }, button('Return items', () => returnForm(ctx, id), 'secondary')) : null] });
 }
 
@@ -85,7 +89,8 @@ export function salesPage(ctx) {
     { label: 'On hand', numeric: true, render: row => ctx.cart.locationId ? amount(ctx.state.balances.find(item => item.locationId === ctx.cart.locationId && item.productId === row.id)?.quantity || 0) : 'Choose store' },
     { label: 'Cart', render: row => button('＋ Add', () => { const existing = ctx.cart.lines.find(item => item.productId === row.id); if (existing) { const quantity = Number(existing.quantity); if (!Number.isSafeInteger(quantity) || quantity < 1 || !Number.isSafeInteger(quantity + 1)) { ctx.toast('Check the existing cart quantity first.', 'error'); return; } existing.quantity = String(quantity + 1); } else ctx.cart.lines.push({ productId: row.id, quantity: '1', unitDiscount: '0' }); ctx.render(); }, 'secondary small', { 'aria-label': `Add ${row.name} to cart` }) },
   ], products, { search: row => `${row.sku} ${row.name}`, emptyTitle: 'No active products', emptyText: 'An administrator or stock operator can create products in Catalog.' })) : null;
-  return h('div', { className: 'page' }, heading('Sales desk', canSell ? 'A sale, with every item accounted for.' : 'Sales & returns', 'Posted sales deduct stock. Item returns use the original net price and restore the original store’s stock.'),
+  return h('div', { className: 'page' }, heading('Sales desk', canSell ? 'A sale, with every item accounted for.' : 'Sales & returns', 'Posted sales deduct stock. Item returns use the original net price and restore the original store’s stock.',
+    canSell ? [button('Order supplies', () => ctx.go('supply'), 'secondary')] : []),
     canSell ? h('div', { className: 'sales-layout' }, productList, cartView) : null,
     section('Posted sales', 'Open a sale to review original prices and any returned quantities.', dataTable([
       { label: 'Sale', render: row => button(row.number, () => saleDetail(ctx, row.id), 'text-link') }, { label: 'Store', render: row => ctx.label('locations', row.locationId) }, { label: 'Status', render: row => statusBadge(row.status) },

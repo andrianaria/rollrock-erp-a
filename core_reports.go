@@ -172,7 +172,7 @@ func viewFor(s *coreState, a Actor) (View, error) {
 				allowed = true
 			}
 		}
-		if a.Role == "cashier" && !strings.HasPrefix(row.Action, "sale.") && !strings.HasPrefix(row.Action, "stock.") {
+		if a.Role == "cashier" && !strings.HasPrefix(row.Action, "sale.") && !strings.HasPrefix(row.Action, "stock.") && !strings.HasPrefix(row.Action, "supply.") {
 			allowed = false
 		}
 		if allowed {
@@ -181,6 +181,10 @@ func viewFor(s *coreState, a Actor) (View, error) {
 	}
 	summary, err := summaryFor(s, a, scope)
 	if err != nil {
+		return View{}, err
+	}
+	populateSupplyView(s, a, &v)
+	if err := populateRecipeView(s, a, &v); err != nil {
 		return View{}, err
 	}
 	v.Summary = summary

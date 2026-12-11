@@ -159,7 +159,7 @@ function commandForm(options) {
 }
 
 function normalize(view) {
-  for (const key of ['locations', 'products', 'suppliers', 'purchases', 'transfers', 'sales', 'balances', 'movements', 'audit']) view[key] ||= [];
+  for (const key of ['locations', 'products', 'suppliers', 'purchases', 'transfers', 'sales', 'balances', 'movements', 'audit', 'supplyOrders', 'supplySources', 'recipes', 'recipeCosts', 'ingredientCosts']) view[key] ||= [];
   view.summary ||= {};
   return view;
 }

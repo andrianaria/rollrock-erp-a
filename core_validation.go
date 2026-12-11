@@ -17,6 +17,12 @@ func safeBusinessIntegers(values ...int64) error {
 // This validates the complete candidate before any WAL write, including totals
 // that can exceed the limit even when every individual input is safe.
 func validateBusinessState(s *coreState) error {
+	if err := validateSupplyState(s); err != nil {
+		return err
+	}
+	if err := validateRecipeState(s); err != nil {
+		return err
+	}
 	for _, product := range s.Products {
 		if err := safeBusinessIntegers(product.Price, product.Cost, product.ReorderPoint); err != nil {
 			return err
